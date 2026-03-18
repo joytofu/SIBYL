@@ -66,7 +66,7 @@ async def test_exposure_limit_rejects():
 
 @pytest.mark.asyncio
 async def test_kelly_fraction_set_on_opportunity():
-    engine = DecisionEngine(exec_config=EXEC_CFG, kelly_config=KELLY_CFG, bankroll=500.0)
+    engine = DecisionEngine(exec_config=EXEC_CFG, kelly_config=KELLY_CFG, bankroll=200.0)
     opp = make_opp(confidence=0.80, price=0.40, fv=0.50)
     order_queue: asyncio.Queue = asyncio.Queue()
     approval_queue: asyncio.Queue = asyncio.Queue()
