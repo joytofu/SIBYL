@@ -80,4 +80,20 @@ class ArbScanner:
                 position_size_usdc=0.0,
                 sources=[f"related_market_group:{group_id}"],
             ))
+        elif total < 1.0:
+            # Some markets are underpriced; buy the most underpriced
+            underpriced = min(snapshots, key=lambda s: s.yes_price)
+            deficit = 1.0 - total
+            opps.append(Opportunity(
+                type="arb",
+                market_id=underpriced.market_id,
+                side="YES",
+                polymarket_price=underpriced.yes_price,
+                fair_value=underpriced.yes_price + deficit,
+                edge=deficit,
+                confidence=0.80,
+                kelly_fraction=0.0,
+                position_size_usdc=0.0,
+                sources=[f"related_market_group:{group_id}"],
+            ))
         return opps

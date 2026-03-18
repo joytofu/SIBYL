@@ -62,3 +62,11 @@ def test_related_market_arb_no_fire_when_sum_valid():
     snaps = [snap(0.50), snap(0.48)]  # sum ~= 0.98, within tolerance
     opps = scanner.scan_related_markets(snaps, group_id="election")
     assert len(opps) == 0
+
+
+def test_related_market_arb_detects_underpriced_sum():
+    scanner = ArbScanner(arb_config=ARB_CONFIG)
+    snaps = [snap(0.35), snap(0.30)]  # sum = 0.65, underpriced
+    opps = scanner.scan_related_markets(snaps, group_id="election")
+    assert len(opps) > 0
+    assert opps[0].side == "YES"
