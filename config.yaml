@@ -1,0 +1,34 @@
+execution:
+  auto_execute_confidence_threshold: 0.75
+  auto_execute_max_size_usdc: 50.0
+  max_single_position_usdc: 200.0
+  max_total_exposure_usdc: 1000.0
+  min_edge_threshold: 0.03
+  approval_timeout_seconds: 120
+
+kelly:
+  max_fraction: 0.25
+
+exit:
+  profit_threshold: 0.80
+  stop_loss_pct: 0.50
+
+arb:
+  polymarket_fee_rate: 0.02
+  kalshi_fee_rate: 0.015
+  manifold_fee_rate: 0.00
+
+source_weights:
+  manifold: 0.25
+  kalshi: 0.30
+  metaculus: 0.25
+  polymarket_momentum: 0.20
+
+polling:
+  polymarket_interval_seconds: 15
+  kalshi_interval_seconds: 30
+  manifold_interval_seconds: 30
+  metaculus_interval_seconds: 60
+  data_ttl_seconds: 120
+
+bankroll_usdc: 500.0

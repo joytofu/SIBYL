@@ -1,0 +1,8 @@
+# Map each Polymarket market_id to external platform equivalents
+markets:
+  - polymarket_id: "example-market-id-1"
+    question: "Will X happen by Y?"
+    kalshi_id: "KALSHI-TICKER-1"
+    manifold_id: "manifold-slug-1"
+    metaculus_id: 12345
+    group: "standalone"
