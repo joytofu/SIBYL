@@ -17,6 +17,9 @@ class PolymarketSnapshot:
     no_price: float    # mid = (no_bid + no_ask) / 2
     volume_24h: float
     timestamp: datetime
+    # Settlement deadline. Set by the ingester when the API returns an end date.
+    # Required by the expiry arb scanner; None means expiry is unknown.
+    expires_at: datetime | None = None
 
 
 @dataclass
@@ -46,6 +49,10 @@ class Opportunity:
     kelly_fraction: float
     position_size_usdc: float
     sources: list[str] = field(default_factory=list)
+    # Estimated probability that all legs of this trade execute successfully.
+    # Set by the arb scanner for multi-leg opportunities (e.g. implication arb).
+    # None means single-leg — standard Kelly applies.
+    execution_prob: float | None = None
 
 
 @dataclass

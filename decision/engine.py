@@ -1,5 +1,5 @@
 import asyncio
-from decision.kelly import kelly_size
+from decision.kelly import kelly_size, kelly_size_arb
 from models import Opportunity, Order
 
 
@@ -27,13 +27,24 @@ class DecisionEngine:
             return
 
         # 2. Kelly sizing
-        fraction, size = kelly_size(
-            polymarket_price=opp.polymarket_price,
-            fair_value=opp.fair_value,
-            bankroll=self.bankroll,
-            max_fraction=self.kelly_cfg["max_fraction"],
-            max_position=self.cfg["max_single_position_usdc"],
-        )
+        # Implication arb opportunities carry an execution_prob field and use
+        # the modified Kelly formula that accounts for non-atomic fill risk.
+        if opp.execution_prob is not None:
+            fraction, size = kelly_size_arb(
+                edge=opp.edge,
+                execution_prob=opp.execution_prob,
+                bankroll=self.bankroll,
+                max_fraction=self.kelly_cfg["max_fraction"],
+                max_position=self.cfg["max_single_position_usdc"],
+            )
+        else:
+            fraction, size = kelly_size(
+                polymarket_price=opp.polymarket_price,
+                fair_value=opp.fair_value,
+                bankroll=self.bankroll,
+                max_fraction=self.kelly_cfg["max_fraction"],
+                max_position=self.cfg["max_single_position_usdc"],
+            )
 
         if size <= 0:
             return

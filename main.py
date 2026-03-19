@@ -28,10 +28,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger(__name__)
 
 
-def load_watchlist(path: str = "watchlist.yaml") -> list[dict]:
+def load_watchlist(path: str = "watchlist.yaml") -> tuple[list[dict], list[dict]]:
     with open(path) as f:
         data = yaml.safe_load(f)
-    return data.get("markets", [])
+    return data.get("markets", []), data.get("implications", [])
 
 
 def check_env() -> None:
@@ -112,6 +112,9 @@ async def pipeline_loop(
     signal_engine: SignalEngine,
     arb_scanner: ArbScanner,
     watchlist: list[dict],
+    implications: list[dict],
+    impl_arb_min_edge: float,
+    expiry_arb_cfg: dict,
     db: AuditDB,
     data_ttl: float,
 ) -> None:
@@ -139,6 +142,25 @@ async def pipeline_loop(
             for arb_opp in arb_opps:
                 await db.log_opportunity(arb_opp, action="queued")
                 await opportunity_queue.put(arb_opp)
+
+            # Expiry arb: buy both YES + NO when their ask sum < $1 near settlement
+            expiry_opps = arb_scanner.scan_expiry_arb(
+                snap,
+                max_minutes_to_expiry=expiry_arb_cfg.get("max_minutes_to_expiry", 5.0),
+                min_profit_per_dollar=expiry_arb_cfg.get("min_profit_per_dollar", 0.02),
+            )
+            for opp in expiry_opps:
+                await db.log_opportunity(opp, action="queued")
+                await opportunity_queue.put(opp)
+
+        # Implication arb scan runs across all live snapshots each cycle.
+        if implications:
+            impl_opps = arb_scanner.scan_implication_markets(
+                snapshots, implications, min_abs_edge=impl_arb_min_edge,
+            )
+            for opp in impl_opps:
+                await db.log_opportunity(opp, action="queued")
+                await opportunity_queue.put(opp)
 
 
 async def decision_loop(
@@ -178,7 +200,7 @@ async def exit_monitor_loop(
                 logger.info(f"Closed position {pos['id']} ({pos['market_id']}) — {reason}")
 
 
-async def run_bot(cfg: dict, watchlist: list[dict]) -> None:
+async def run_bot(cfg: dict, watchlist: list[dict], implications: list[dict]) -> None:
     load_dotenv()
     check_env()
 
@@ -238,10 +260,15 @@ async def run_bot(cfg: dict, watchlist: list[dict]) -> None:
 
     console.print("[bold green]Polymarket Trade Bot starting...[/bold green]")
 
+    impl_arb_cfg = cfg.get("implication_arb", {})
+    impl_arb_min_edge = impl_arb_cfg.get("min_abs_edge", 0.05)
+    expiry_arb_cfg = cfg.get("expiry_arb", {})
+
     await asyncio.gather(
         data_ingester.run(),
         pipeline_loop(raw_queue, opportunity_queue, signal_engine, arb_scanner,
-                      watchlist, db, cfg["polling"]["data_ttl_seconds"]),
+                      watchlist, implications, impl_arb_min_edge, expiry_arb_cfg,
+                      db, cfg["polling"]["data_ttl_seconds"]),
         decision_loop(opportunity_queue, order_queue, approval_queue,
                       decision_engine, position_store, db),
         approval_loop(approval_queue, order_queue, db,
@@ -264,13 +291,13 @@ def main() -> None:
     except ConfigError as e:
         raise SystemExit(f"Config error: {e}")
 
-    watchlist = load_watchlist(args.watchlist)
+    watchlist, implications = load_watchlist(args.watchlist)
 
     if args.backtest:
         from backtest import run_backtest
         asyncio.run(run_backtest(cfg, watchlist, data_dir=args.backtest))
     else:
-        asyncio.run(run_bot(cfg, watchlist))
+        asyncio.run(run_bot(cfg, watchlist, implications))
 
 
 if __name__ == "__main__":

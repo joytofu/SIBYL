@@ -18,6 +18,17 @@ arb:
   kalshi_fee_rate: 0.015
   manifold_fee_rate: 0.00
 
+# Implication constraint arbitrage (from arXiv:2508.03474).
+# Fires when P(A=YES) > P(B=YES) + min_abs_edge for a defined A->B implication.
+implication_arb:
+  min_abs_edge: 0.05           # below this, non-atomic execution risk eats the profit
+
+# Near-expiry binary arbitrage: buy both YES and NO when YES_ask + NO_ask < $1.
+# Only scans markets within max_minutes_to_expiry of settlement.
+expiry_arb:
+  max_minutes_to_expiry: 5.0   # time window before settlement to scan
+  min_profit_per_dollar: 0.02  # minimum edge (covers fees + partial-fill risk)
+
 source_weights:
   manifold: 0.25
   kalshi: 0.30

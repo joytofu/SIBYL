@@ -31,6 +31,17 @@ class PolymarketIngester:
         no_bid = 1.0 - yes_ask
         no_ask = 1.0 - yes_bid
 
+        # Parse optional settlement deadline (ISO-8601 string from CLOB API).
+        expires_at = None
+        end_date_str = data.get("end_date_iso") or data.get("endDateIso")
+        if end_date_str:
+            try:
+                expires_at = datetime.fromisoformat(
+                    end_date_str.replace("Z", "+00:00")
+                )
+            except ValueError:
+                pass
+
         return PolymarketSnapshot(
             market_id=market_id,
             question=data.get("question", ""),
@@ -42,4 +53,5 @@ class PolymarketIngester:
             no_price=(no_bid + no_ask) / 2,
             volume_24h=float(data.get("volume", 0.0)),
             timestamp=datetime.now(timezone.utc),
+            expires_at=expires_at,
         )

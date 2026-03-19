@@ -6,3 +6,18 @@ markets:
     manifold_id: "manifold-slug-1"
     metaculus_id: 12345
     group: "standalone"
+
+# Implication constraints between Polymarket markets.
+# If A logically implies B (A->B), then P(A=YES) <= P(B=YES) must hold.
+# When violated, SIBYL executes: Buy NO on A + Buy YES on B for guaranteed profit.
+#
+# Real-world examples:
+#   "Republicans win Pennsylvania by 5+" -> "Trump wins Pennsylvania"
+#   "Candidate X wins primary"           -> "Candidate X appears on general ballot"
+#   "Team wins championship"             -> "Team wins semifinal"
+#
+# Both market IDs must appear in the markets list above (so SIBYL polls them).
+implications:
+  - antecedent: "example-market-id-A"   # the stronger / more specific event
+    consequent: "example-market-id-B"   # the weaker / broader event it implies
+    description: "Winning A requires B to also be true"
